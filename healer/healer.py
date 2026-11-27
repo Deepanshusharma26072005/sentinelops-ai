@@ -9,6 +9,8 @@ CONTAINER = os.getenv("TARGET_CONTAINER", "sentinelops-app")
 INTERVAL = int(os.getenv("CHECK_INTERVAL", "5"))
 THRESHOLD = int(os.getenv("FAIL_THRESHOLD", "3"))
 COOLDOWN = int(os.getenv("COOLDOWN", "30"))
+if not TARGET_URL.startswith(("http://", "https://")):
+    raise SystemExit("TARGET_URL must start with http:// or https://")
 
 client = docker.from_env()
 
@@ -19,7 +21,7 @@ def log(message):
 
 def is_healthy():
     try:
-        with urllib.request.urlopen(TARGET_URL, timeout=3) as response:
+        with urllib.request.urlopen(TARGET_URL, timeout=3) as response:  # nosec B310
             return response.status == 200
     except Exception:
         return False
