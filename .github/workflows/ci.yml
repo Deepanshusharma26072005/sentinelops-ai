@@ -46,6 +46,6 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt -r requirements-dev.txt
       - name: Scan code with bandit
-        run: bandit -r app healer scanner -ll
+        run: bandit -r app healer scanner ml scripts -ll
       - name: Scan libraries with pip-audit
-        run: pip-audit -r requirements.txt -r healer/requirements.txt
+        run: pip-audit -r requirements.txt -r healer/requirements.txt -r requirements-ml.txt
