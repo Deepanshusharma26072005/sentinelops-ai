@@ -48,4 +48,4 @@ jobs:
       - name: Scan code with bandit
         run: bandit -r app healer scanner ml scripts -ll
       - name: Scan libraries with pip-audit
-        run: pip-audit -r requirements.txt -r healer/requirements.txt -r requirements-ml.txt
+        run: pip-audit -r requirements.txt -r healer/requirements.txt -r requirements-ml.txt -r requirements-ml.txt

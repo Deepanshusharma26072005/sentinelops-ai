@@ -1,7 +1,6 @@
 """Try the trained model on made-up situations."""
 
-import joblib
-import numpy as np
+from ml.detector import assess, load
 
 SAMPLES = {
     "normal traffic": [4.0, 0.02, 0.07],
@@ -12,13 +11,15 @@ SAMPLES = {
 
 
 def main():
-    bundle = joblib.load("models/detector.joblib")
-    scaler, model = bundle["scaler"], bundle["model"]
+    bundle = load()
     for label, values in SAMPLES.items():
-        scaled = scaler.transform(np.array([values]))
-        verdict = "ANOMALY" if model.predict(scaled)[0] == -1 else "normal"
-        score = model.decision_function(scaled)[0]
-        print(f"{label:16} {verdict:8} score={score:+.3f}")
+        result = assess(bundle, values)
+        verdict = "ANOMALY" if result["anomaly"] else "normal"
+        reasons = ", ".join(
+            f"{name} is {z:+.0f} std from normal"
+            for name, z in result["deviations"].items()
+        )
+        print(f"{label:16} {verdict:8} score={result['score']:+.3f}  {reasons}")
 
 
 if __name__ == "__main__":
