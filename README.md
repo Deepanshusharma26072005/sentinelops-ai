@@ -112,7 +112,7 @@ Plain-language alert explanation:
 
 ## Limitations (honest notes)
 - The model is trained on about 80 samples of **generated** traffic, which is fine for a demo. A real system needs weeks of real data.
-- The detector can raise false alarms, for example while traffic is ramping up. Tuning the confirmation count and minimum traffic reduces them.
+- The detector can still raise false alarms. It only alerts after 3 consecutive unusual readings (4 for weak signals), which removed the ramp-up false alarm in my tests, but the thresholds are tuned on generated traffic only.
 - It only watches three numbers: request rate, error ratio and latency.
 - The healer uses the Docker socket, which gives it broad power over Docker. In production, an orchestrator such as Kubernetes does this with health probes.
 - Setting up Docker and the app on the Azure VM is still manual. Automating it (cloud-init) is a planned improvement.

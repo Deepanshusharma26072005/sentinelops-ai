@@ -5,6 +5,7 @@ import json
 import os
 import time
 
+from ml.alerting import AlertGate
 from ml.collect import QUERIES, clean
 from ml.detector import assess, load
 from ml.explain import explain
@@ -52,13 +53,13 @@ def main():
     parser = argparse.ArgumentParser(description="Live anomaly detector")
     parser.add_argument("--url", default="http://localhost:9090")
     parser.add_argument("--interval", type=int, default=10)
-    parser.add_argument("--confirm", type=int, default=2)
+    parser.add_argument("--confirm", type=int, default=3)
+    parser.add_argument("--forest-confirm", type=int, default=4)
     parser.add_argument("--min-rate", type=float, default=1.0)
     args = parser.parse_args()
 
     bundle = load()
-    streak = 0
-    alerting = False
+    gate = AlertGate(args.confirm, args.forest_confirm)
     print(f"[live] watching {args.url} every {args.interval}s (Ctrl+C to stop)")
     while True:
         stamp = time.strftime("%H:%M:%S")
@@ -75,25 +76,21 @@ def main():
             f"errors={ratio:.1%} latency={latency:.2f}s"
         )
         if rate < args.min_rate:
-            streak = 0
             print(f"{line} -> idle (not enough traffic to judge)", flush=True)
-            if alerting:
-                alerting = False
+            if gate.reset():
                 print(f"[RESOLVED] {stamp} no more traffic to judge", flush=True)
         else:
             result = assess(bundle, values)
-            streak = streak + 1 if result["anomaly"] else 0
             verdict = "ANOMALY" if result["anomaly"] else "normal"
             print(f"{line} -> {verdict}", flush=True)
-            if streak >= args.confirm and not alerting:
-                alerting = True
+            event = gate.update(result)
+            if event == "alert":
                 info = explain(bundle, values, result)
                 print(f"[ALERT] {stamp} ({info['severity']}) {info['summary']}", flush=True)
                 for action in info["actions"]:
                     print(f"        next: {action}", flush=True)
                 log_alert(info, values)
-            elif streak == 0 and alerting:
-                alerting = False
+            elif event == "resolved":
                 print(f"[RESOLVED] {stamp} traffic looks normal again", flush=True)
         time.sleep(args.interval)
 
